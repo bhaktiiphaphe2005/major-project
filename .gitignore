@@ -16,3 +16,17 @@ dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# Maven & Java
+target/
+*.class
+.classpath
+.project
+.settings/
+
+# Downloaded binaries, nested repos & OneDrive conflict backups
+maven/
+maven-bin.zip
+schemes_repo/
+*-BhaktiPhaphe*
+onedrive_conflicts_backup/

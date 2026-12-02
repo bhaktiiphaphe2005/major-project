@@ -1,36 +1,61 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   ArrowLeft, 
   Search, 
-  Filter, 
-  TrendingUp, 
-  Calendar, 
-  Sparkles, 
-  ShieldCheck, 
-  RefreshCw,
-  Award,
-  Layers
+  TrendingUp
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { karnatakaCropsData } from '../data/cropPrices';
+import { fetchCropsSummary } from '../services/marketApi';
 import CropBarChart from '../components/CropBarChart';
 import CropWeeklyTrend from '../components/CropWeeklyTrend';
 import Header from '../components/Header';
 
 const MarketPrice = () => {
-  const { language, t } = useLanguage();
+  const { language, t, getCachedText } = useLanguage();
+  const [crops, setCrops] = useState(karnatakaCropsData);
   const [selectedCropId, setSelectedCropId] = useState(karnatakaCropsData[0].id);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const analysisSectionRef = useRef(null);
+
+  const handleSelectCrop = (crop) => {
+    if (crop && crop.id) {
+      setSelectedCropId(crop.id);
+      // Automatically scroll down to the analysis chart
+      setTimeout(() => {
+        if (analysisSectionRef.current) {
+          analysisSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 50);
+    }
+  };
+
+  // Fetch live crop data from Spring Boot & MySQL on mount
+  useEffect(() => {
+    let isMounted = true;
+    fetchCropsSummary()
+      .then((liveData) => {
+        if (isMounted && liveData && liveData.length > 0) {
+          setCrops(liveData);
+        }
+      })
+      .catch((err) => {
+        console.warn('Backend not reached, using fallback mock data:', err);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Filter crops by search query and category
   const filteredCrops = useMemo(() => {
-    return karnatakaCropsData.filter((crop) => {
-      const nameEn = crop.name.en.toLowerCase();
-      const nameKn = crop.name.kn.toLowerCase();
-      const marketEn = crop.market.en.toLowerCase();
-      const marketKn = crop.market.kn.toLowerCase();
+    return crops.filter((crop) => {
+      const nameEn = crop.name?.en?.toLowerCase() || '';
+      const nameKn = crop.name?.kn?.toLowerCase() || '';
+      const marketEn = crop.market?.en?.toLowerCase() || '';
+      const marketKn = crop.market?.kn?.toLowerCase() || '';
       const query = searchQuery.toLowerCase().trim();
 
       const matchesSearch = 
@@ -42,15 +67,15 @@ const MarketPrice = () => {
 
       const matchesCategory = 
         selectedCategory === 'ALL' || 
-        crop.category.en.toUpperCase() === selectedCategory.toUpperCase();
+        crop.category?.en?.toUpperCase() === selectedCategory.toUpperCase();
 
       return matchesSearch && matchesCategory;
     });
-  }, [searchQuery, selectedCategory]);
+  }, [crops, searchQuery, selectedCategory]);
 
   const selectedCrop = useMemo(() => {
-    return karnatakaCropsData.find((c) => c.id === selectedCropId) || filteredCrops[0] || null;
-  }, [selectedCropId, filteredCrops]);
+    return crops.find((c) => c.id === selectedCropId) || filteredCrops[0] || crops[0];
+  }, [crops, selectedCropId, filteredCrops]);
 
   // Categories list
   const categories = [
@@ -58,89 +83,41 @@ const MarketPrice = () => {
     { id: 'CEREAL', label: { en: 'Cereals & Millets', kn: 'ಧಾನ್ಯ ಮತ್ತು ಸಿರಿಧಾನ್ಯ' } },
     { id: 'VEGETABLE', label: { en: 'Vegetables', kn: 'ತರಕಾರಿಗಳು' } },
     { id: 'PULSE', label: { en: 'Pulses', kn: 'ದ್ವಿದಳ ಧಾನ್ಯ' } },
-    { id: 'COMMERCIAL', label: { en: 'Commercial Crops', kn: 'ವಾಣಿಜ್ಯ ಬೆಳೆಗಳು' } }
+    { id: 'COMMERCIAL', label: { en: 'Commercial', kn: 'ವಾಣಿಜ್ಯ ಬೆಳೆಗಳು' } }
   ];
 
+  // Ensure page opens at the very top
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, []);
+
   return (
-    <div className="market-price-page">
+    <div className="market-price-page one-page-flow">
       <Header />
 
-      <main className="market-price-container">
-        {/* Top Breadcrumb & Live Indicator */}
+      <main className="market-price-container compact-view">
+        {/* Top Header & Breadcrumb */}
         <div className="market-top-bar">
           <Link to="/" className="back-link">
-            <ArrowLeft size={18} />
+            <ArrowLeft size={16} />
             <span>{t('backToHome')}</span>
           </Link>
+
+          <div className="market-header-center">
+            <h1 className="market-main-title">{t('marketPriceTitle')}</h1>
+          </div>
 
           <div className="live-status-indicator">
             <span className="live-dot pulse"></span>
             <span className="live-text">{t('liveBadge')}</span>
-            <span className="live-time">• Updated Today, 01 Oct 2026</span>
+            <span className="live-time">• {getCachedText('APMC Real-time')}</span>
           </div>
         </div>
 
-        {/* Hero Title Section */}
-        <div className="market-hero-heading">
-          <div className="market-title-badge">
-            <Sparkles size={16} />
-            <span>Karnataka Agri-Mandi Portal</span>
-          </div>
-          <h1>{t('marketPriceTitle')}</h1>
-          <p>{t('marketPriceSubtitle')}</p>
-        </div>
-
-        {/* Quick Highlights Metrics */}
-        <div className="highlights-row">
-          <div className="highlight-card">
-            <div className="highlight-icon green">
-              <TrendingUp size={22} />
-            </div>
-            <div>
-              <span className="highlight-label">Today's Top Gainer</span>
-              <h4 className="highlight-val">Tomato (Kolar)</h4>
-              <span className="highlight-sub positive">+8.33% today</span>
-            </div>
-          </div>
-
-          <div className="highlight-card">
-            <div className="highlight-icon gold">
-              <Award size={22} />
-            </div>
-            <div>
-              <span className="highlight-label">Highest Value Crop</span>
-              <h4 className="highlight-val">Arecanut (Shivamogga)</h4>
-              <span className="highlight-sub">₹48,600 / Quintal</span>
-            </div>
-          </div>
-
-          <div className="highlight-card">
-            <div className="highlight-icon blue">
-              <Layers size={22} />
-            </div>
-            <div>
-              <span className="highlight-label">Coverage</span>
-              <h4 className="highlight-val">10 APMC Mandis</h4>
-              <span className="highlight-sub">Major Karnataka Hubs</span>
-            </div>
-          </div>
-
-          <div className="highlight-card">
-            <div className="highlight-icon purple">
-              <ShieldCheck size={22} />
-            </div>
-            <div>
-              <span className="highlight-label">Verification</span>
-              <h4 className="highlight-val">e-NAM & APMC</h4>
-              <span className="highlight-sub">Direct wholesale data</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Filters and Search Bar */}
-        <div className="filters-control-bar">
+        {/* Search Bar and Categories in a clean single bar */}
+        <div className="filters-control-bar compact-bar">
           <div className="search-input-box">
-            <Search size={18} className="search-icon" />
+            <Search size={16} className="search-icon" />
             <input
               type="text"
               placeholder={t('searchCropPlaceholder')}
@@ -161,32 +138,29 @@ const MarketPrice = () => {
                 className={`category-tab-btn ${selectedCategory === cat.id ? 'active' : ''}`}
                 onClick={() => setSelectedCategory(cat.id)}
               >
-                {cat.label[language] || cat.label.en}
+                {cat.label[language] || getCachedText(cat.label.en)}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Section 1: Interactive Bar Chart */}
+        {/* 1. ONE PAGE BAR CHART */}
         <section className="chart-main-section">
           <CropBarChart 
-            crops={filteredCrops} 
+            crops={filteredCrops.length > 0 ? filteredCrops : crops} 
             selectedCrop={selectedCrop}
-            onSelectCrop={(crop) => {
-              if (crop && crop.id) {
-                setSelectedCropId(crop.id);
-              }
-            }}
+            onSelectCrop={handleSelectCrop}
           />
         </section>
 
-        {/* Section 2: 7-Day Trend Analysis Panel for Selected Crop */}
+        {/* 2 & 3. 3 DYNAMIC CHANGING STAT BOXES + VARIATION GRAPH */}
         {selectedCrop && (
-          <section className="trend-analysis-section" id="crop-trend-analysis">
-            <CropWeeklyTrend 
-              crop={selectedCrop} 
-              onClose={() => setSelectedCropId(null)}
-            />
+          <section 
+            id="trend-analysis-section" 
+            ref={analysisSectionRef} 
+            className="trend-analysis-section"
+          >
+            <CropWeeklyTrend crop={selectedCrop} />
           </section>
         )}
       </main>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TrendingUp, Landmark, IdCard, MessageSquare, Signal, TestTube, Lock } from 'lucide-react';
+import { TrendingUp, Landmark, MessageSquare, TestTube } from 'lucide-react';
 import ServiceCard from './ServiceCard';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -20,13 +20,8 @@ const Services = () => {
       icon: Landmark,
       title: t('service2Title'),
       description: t('service2Desc'),
-      isAvailable: true
-    },
-    {
-      icon: IdCard,
-      title: t('service3Title'),
-      description: t('service3Desc'),
-      isAvailable: false
+      isAvailable: true,
+      onClick: () => navigate('/scheme-advisor')
     },
     {
       icon: MessageSquare,
@@ -35,22 +30,11 @@ const Services = () => {
       isAvailable: false
     },
     {
-      icon: Signal,
-      title: t('service5Title'),
-      description: t('service5Desc'),
-      isAvailable: false
-    },
-    {
       icon: TestTube,
       title: t('service6Title'),
       description: t('service6Desc'),
-      isAvailable: false
-    },
-    {
-      icon: Lock,
-      title: t('service7Title'),
-      description: t('service7Desc'),
-      isAvailable: false
+      isAvailable: true,
+      onClick: () => navigate('/soil-advisory')
     }
   ];
 

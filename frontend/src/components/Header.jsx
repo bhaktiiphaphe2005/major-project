@@ -1,14 +1,22 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Globe, Sprout, ChevronDown, ChevronUp, TrendingUp } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Globe, Sprout, ChevronDown, ChevronUp, TrendingUp, LogOut, TestTube, Landmark } from 'lucide-react';
 import Button from './Button';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 
 const Header = () => {
   const { language, toggleLanguage, t } = useLanguage();
+  const { user, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
   const location = useLocation();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
 
   const languages = [
     { code: 'en', label: 'English' },
@@ -51,6 +59,20 @@ const Header = () => {
           <TrendingUp size={16} />
           <span>{t('marketPriceNav')}</span>
         </Link>
+        <Link 
+          to="/soil-advisory" 
+          className={`nav-link-btn ${location.pathname === '/soil-advisory' ? 'active' : ''}`}
+        >
+          <TestTube size={16} />
+          <span>{t('soilAdvisoryNav')}</span>
+        </Link>
+        <Link 
+          to="/scheme-advisor" 
+          className={`nav-link-btn ${location.pathname === '/scheme-advisor' ? 'active' : ''}`}
+        >
+          <Landmark size={16} />
+          <span>{t('schemeAdvisorNav')}</span>
+        </Link>
       </nav>
       
       <div className="header-actions">
@@ -81,8 +103,36 @@ const Header = () => {
             </div>
           )}
         </div>
-        <Button variant="outline">{t('login')}</Button>
-        <Button variant="primary">{t('signUp')}</Button>
+
+        {isAuthenticated ? (
+          <>
+            <div className="user-profile-badge" title={user?.email || ''}>
+              <div className="user-profile-avatar">
+                {(user?.fullName?.[0] || user?.email?.[0] || 'U').toUpperCase()}
+              </div>
+              <span className="user-profile-name">
+                {user?.fullName || user?.email?.split('@')[0] || 'Farmer'}
+              </span>
+            </div>
+            <Button 
+              variant="outline" 
+              onClick={handleLogout}
+              className="logout-nav-btn"
+            >
+              <LogOut size={16} />
+              <span>{t('logout')}</span>
+            </Button>
+          </>
+        ) : (
+          <>
+            <Link to="/login" style={{ textDecoration: 'none' }}>
+              <Button variant="outline">{t('login')}</Button>
+            </Link>
+            <Link to="/signup" style={{ textDecoration: 'none' }}>
+              <Button variant="primary">{t('signUp')}</Button>
+            </Link>
+          </>
+        )}
       </div>
     </header>
   );
